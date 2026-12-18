@@ -15,3 +15,13 @@ CREATE TABLE IF NOT EXISTS orders_per_minute (
 -- ON CONFLICT (window_start, region) DO UPDATE
 --   SET orders = EXCLUDED.orders, revenue = EXCLUDED.revenue,
 --       cancels = EXCLUDED.cancels, updated_at = now();
+    order_id    TEXT          PRIMARY KEY,      -- upsert key: a replay or duplicate overwrites
+    event_time  TIMESTAMPTZ   NOT NULL,
+    region      TEXT          NOT NULL,
+    product     TEXT          NOT NULL,
+    quantity    INT           NOT NULL,
+    amount      NUMERIC(12,2) NOT NULL,
+    flag        TEXT          NOT NULL,         -- large_order
+    method      TEXT          NOT NULL,         -- rule
+    updated_at  TIMESTAMPTZ   NOT NULL DEFAULT now()
+);

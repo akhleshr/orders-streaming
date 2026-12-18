@@ -111,10 +111,51 @@ def live():
         st.subheader("Revenue by region, latest minute")
         st.bar_chart(latest.sort_values(ascending=False))
 
+    # Large orders flagged in the stream by the Flink job (business rule, no AI)
+    st.subheader("Large orders (2,000+), last 15 minutes")
+    try:
+        with pg().cursor() as cur:
+            cur.execute("""
+                SELECT event_time, region, product, quantity, amount
+                FROM flagged_orders
+                WHERE event_time > (SELECT max(window_start) FROM orders_per_minute) - interval '15 minutes'
+                ORDER BY event_time DESC LIMIT 20""")
+            rows = cur.fetchall()
+        if rows:
+            flagged = pd.DataFrame(rows, columns=["time (UTC)", "region", "product", "qty", "amount"])
+            st.dataframe(flagged, hide_index=True, use_container_width=True)
+        else:
+            st.caption("No large orders in the last 15 minutes.")
+    except Exception:
+        st.caption("Flagged orders table not found yet. Run postgres/02_flagged_orders.sql.")
+
 
 live()
 
 st.divider()
 st.subheader("Ask why")
-st.text_input("Question", placeholder="Why did revenue drop in West?", disabled=True)
-st.caption("The insight agent (A2) in Snowflake comes in a later step.")
+st.caption("Answered by the insight agent (A2) in Snowflake, from gold data. First use opens a browser to sign in.")
+
+with st.form("ask_why"):
+    question = st.text_input("Question", placeholder="Why did revenue drop in West?")
+    asked = st.form_submit_button("Ask")
+
+if asked and question.strip():
+    from agent_client import ask, connect
+
+    if "sf_conn" not in st.session_state:
+        st.session_state.sf_conn = connect()
+    with st.spinner("Asking the agent..."):
+        try:
+            result = ask(st.session_state.sf_conn, question.strip())
+            st.markdown(result["answer"])
+            if result["sql"]:
+                with st.expander("SQL the agent ran"):
+                    for q in result["sql"]:
+                        st.code(q, language="sql")
+            with st.expander("Raw response"):
+                st.json(result["raw"])
+        except Exception as e:
+            st.error(f"The agent call failed: {e}")
+elif asked:
+    st.warning("Type a question first.")
