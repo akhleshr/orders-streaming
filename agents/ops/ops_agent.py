@@ -25,7 +25,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-SF_CONNECTION = os.getenv("SNOWFLAKE_CONNECTION", "myconn")
+SF_CONNECTION = os.getenv("SNOWFLAKE_CONNECTION", "")
 PG_URL = os.getenv("FAST_STORE_URL", "postgresql://orders:orders@localhost:5432/fast_store")
 KAFKA = os.getenv("KAFKA_BOOTSTRAP", "localhost:9092")
 CONNECT_URL = os.getenv("CONNECT_URL", "http://localhost:8083")
@@ -228,6 +228,8 @@ def main():
     ap.add_argument("--no-ai", action="store_true", help="facts and rule hints only")
     args = ap.parse_args()
 
+    if not SF_CONNECTION:
+        raise SystemExit("Set SNOWFLAKE_CONNECTION (see .env.example and README), then: set -a && source .env && set +a")
     import snowflake.connector
     conn = snowflake.connector.connect(connection_name=SF_CONNECTION)
     try:

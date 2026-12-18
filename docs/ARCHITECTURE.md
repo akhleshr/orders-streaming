@@ -57,7 +57,37 @@ flowchart LR
   K -.->|"lag"| A3
   F -.->|"job state"| A3
   C -.->|"status"| A3
+
+  classDef source fill:#F3F4F6,stroke:#6B7280,color:#111827
+  classDef stream fill:#FFEDD5,stroke:#EA580C,color:#7C2D12
+  classDef realtime fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
+  classDef bronze fill:#F5E1CE,stroke:#A16207,color:#5B3A12
+  classDef silver fill:#E5E7EB,stroke:#4B5563,color:#1F2937
+  classDef gold fill:#FEF3C7,stroke:#CA8A04,color:#713F12
+  classDef semantic fill:#CFFAFE,stroke:#0891B2,color:#164E63
+  classDef ai fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+  classDef ops fill:#DCFCE7,stroke:#16A34A,color:#14532D
+
+  class P source
+  class K,C stream
+  class F,PG,D realtime
+  class B bronze
+  class S1,S2 silver
+  class G1,G2,G3 gold
+  class SV semantic
+  class A2,A3 ai
+  class DQ ops
+
+  style Source fill:#FFFFFF,stroke:#D1D5DB
+  style Streaming fill:#FFFFFF,stroke:#D1D5DB
+  style RealTime fill:#F8FAFF,stroke:#93C5FD
+  style Warehouse fill:#FFFDF7,stroke:#FCD34D
+  style AI fill:#FAF7FF,stroke:#C4B5FD
 ```
+
+**Colors:** gray = source · orange = streaming transport · blue = real-time path ·
+bronze / silver / gold = medallion layers · cyan = semantic layer · purple = AI · green = data quality.
+Solid arrows carry data; dashed arrows are read-only signals the ops agent checks.
 
 **Key idea:** Kafka keeps every event, and each reader (consumer group) keeps its own bookmark (offset).
 Flink and the Snowflake connector read the same topic independently, at their own pace.

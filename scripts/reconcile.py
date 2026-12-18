@@ -7,7 +7,7 @@ because the Flink job doesn't remove duplicate events from revenue yet (silver d
 
 Run:
     .venv/bin/pip install "snowflake-connector-python" "psycopg[binary]"
-    .venv/bin/python scripts/reconcile.py            # uses connection "myconn" in ~/.snowflake/connections.toml
+    .venv/bin/python scripts/reconcile.py            # uses $SNOWFLAKE_CONNECTION from .env
     SNOWFLAKE_CONNECTION=myconn .venv/bin/python scripts/reconcile.py
 """
 import os
@@ -18,8 +18,10 @@ MINUTES = int(os.getenv("MINUTES", "30"))
 PG_URL = os.getenv("FAST_STORE_URL", "postgresql://orders:orders@localhost:5432/fast_store")
 
 # --- Snowflake side (signs in with your own connection, e.g. browser OAuth) ---
-conn_name = os.getenv("SNOWFLAKE_CONNECTION", "myconn")   # name in ~/.snowflake/connections.toml
-sf = snowflake.connector.connect(connection_name=conn_name) if conn_name else snowflake.connector.connect()
+conn_name = os.getenv("SNOWFLAKE_CONNECTION")   # name in ~/.snowflake/connections.toml (set in .env)
+if not conn_name:
+    raise SystemExit("Set SNOWFLAKE_CONNECTION (see .env.example and README), then: set -a && source .env && set +a")
+sf = snowflake.connector.connect(connection_name=conn_name)
 cur = sf.cursor()
 cur.execute("USE WAREHOUSE ORDERS_WH")
 cur.execute("""

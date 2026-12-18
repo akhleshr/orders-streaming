@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-ACCOUNT="${SNOWFLAKE_ACCOUNT:-myorg-myaccount}"
+ACCOUNT="${SNOWFLAKE_ACCOUNT:?Set SNOWFLAKE_ACCOUNT (see .env.example and README), then: set -a && source .env && set +a}"
 CONNECT_URL="${CONNECT_URL:-http://localhost:8083}"
 NAME="ORDERS_SNOWFLAKE_SINK"
 KEY=$(grep -v -- '-----' keys/rsa_key.p8 | tr -d '\n')

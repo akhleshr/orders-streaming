@@ -6,11 +6,13 @@ import json
 import os
 
 AGENT = os.getenv("INSIGHT_AGENT", "ORDERS_STREAMING.GOLD.ORDERS_INSIGHT_AGENT")
-CONNECTION = os.getenv("SNOWFLAKE_CONNECTION", "myconn")
+CONNECTION = os.getenv("SNOWFLAKE_CONNECTION", "")
 
 
 def connect():
     import snowflake.connector
+    if not CONNECTION:
+        raise RuntimeError("Set SNOWFLAKE_CONNECTION in .env and restart the dashboard (see README)")
     conn = snowflake.connector.connect(connection_name=CONNECTION)
     conn.cursor().execute("USE WAREHOUSE ORDERS_WH")
     return conn
