@@ -81,6 +81,31 @@ services:
       KAFKA_BOOTSTRAP: kafka:29092
     depends_on: [postgres, kafka]
 
+  # ---------- Kafka Connect + Snowflake connector : only with --profile snowflake ----------
+  kafka-connect:
+    profiles: ["snowflake"]
+    build: ../kafka-connect
+    container_name: kafka-connect
+    depends_on: [kafka]
+    ports:
+      - "8083:8083"                      # Connect REST API
+    environment:
+      CONNECT_BOOTSTRAP_SERVERS: kafka:29092
+      CONNECT_REST_PORT: 8083
+      CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
+      CONNECT_GROUP_ID: connect-cluster
+      CONNECT_CONFIG_STORAGE_TOPIC: _connect-configs
+      CONNECT_OFFSET_STORAGE_TOPIC: _connect-offsets
+      CONNECT_STATUS_STORAGE_TOPIC: _connect-status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      CONNECT_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_PLUGIN_PATH: /usr/share/java,/usr/share/confluent-hub-components
+      KAFKA_HEAP_OPTS: "-Xms512m -Xmx1g"   # v4 connector also uses memory outside the Java heap
+
 volumes:
   pgdata:
   checkpoints:
