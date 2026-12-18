@@ -69,6 +69,18 @@ services:
       - ../flink:/opt/job
       - checkpoints:/tmp/flink-checkpoints   # shared so a restarted job can find its checkpoint
 
+  # ---------- Dashboard : only with --profile dashboard ----------
+  dashboard:
+    profiles: ["dashboard"]
+    build: ../dashboard
+    container_name: dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      FAST_STORE_URL: postgresql://orders:orders@postgres:5432/fast_store
+      KAFKA_BOOTSTRAP: kafka:29092
+    depends_on: [postgres, kafka]
+
 volumes:
   pgdata:
   checkpoints:
