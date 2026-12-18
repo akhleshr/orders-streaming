@@ -10,6 +10,7 @@ so you can watch the pipeline handle them later.
 Run:
     python producer/producer.py                 # send to Kafka (localhost:9092)
     python producer/producer.py --dry-run -n 10 # just print 10 events, no Kafka needed
+    python producer/producer.py --drop-region West   # West loses 70% of its orders
 """
 import argparse
 import json
@@ -64,14 +65,19 @@ def cancel_of(order: dict) -> dict:
     return ev
 
 
-def events(recent: list):
-    """Yield events forever. `recent` keeps the last orders so we can cancel one."""
+def events(recent: list, drop_region: str = "", drop_pct: float = 0.0):
+    """Yield events forever. `recent` keeps the last orders so we can cancel one.
+    With drop_region set, that region's new orders are skipped drop_pct of the time
+    (simulates a sudden drop, to test the dashboard alert)."""
     while True:
         r = random.random()
         if r < CANCEL_RATE and recent:
             ev = cancel_of(recent.pop(random.randrange(len(recent))))
         else:
             ev = new_order()
+            if drop_region and ev["region"] == drop_region and random.random() < drop_pct:
+                yield None                  # this order never happens (its time slot stays empty)
+                continue
             recent.append(ev)
             del recent[:-200]               # keep the list small
         yield ev
@@ -84,6 +90,9 @@ def main():
     p.add_argument("--rate", type=float, default=float(os.getenv("RATE", "5")), help="events per second")
     p.add_argument("-n", type=int, default=0, help="stop after n events (0 = run forever)")
     p.add_argument("--dry-run", action="store_true", help="print events instead of sending")
+    p.add_argument("--drop-region", default="", choices=[""] + REGIONS,
+                   help="simulate a drop: skip most new orders from this region")
+    p.add_argument("--drop-pct", type=float, default=0.7, help="share of that region's orders to skip (0-1)")
     args = p.parse_args()
 
     bootstrap = os.getenv("KAFKA_BOOTSTRAP", "localhost:9092")
@@ -110,9 +119,15 @@ def main():
     sent = 0
     recent = []
     delay = 1.0 / args.rate if args.rate > 0 else 0
-    for ev in events(recent):
+    if args.drop_region:
+        print(f"simulating a drop: skipping {args.drop_pct:.0%} of {args.drop_region} orders", file=sys.stderr)
+    for ev in events(recent, args.drop_region, args.drop_pct):
         if stop or (args.n and sent >= args.n):
             break
+        if ev is None:                     # skipped by --drop-region: wait, send nothing
+            if delay and not args.dry_run:
+                time.sleep(delay)
+            continue
         if args.dry_run:
             print(json.dumps(ev))
         else:
